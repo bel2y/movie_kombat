@@ -1,0 +1,10 @@
+.watch-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:#02060ddd;padding:4vw;color:#f3dfb5}
+.watch-menu{box-sizing:border-box;width:min(920px,92vw);max-height:90vh;overflow:auto;padding:clamp(24px,4vw,60px);border:2px solid #d3b97f;background:linear-gradient(120deg,#081924,#110c13);box-shadow:0 16px 70px #0008}
+.watch-menu .watch-eyebrow{text-transform:uppercase;letter-spacing:.15em;color:#d3b97f}
+.watch-menu h2{font:700 clamp(26px,3vw,48px)/1.15 MK,'Arial Narrow',sans-serif;margin:12px 0 24px}
+.watch-menu p{font:400 clamp(16px,1.5vw,24px)/1.45 Arial,sans-serif;margin:12px 0}
+.watch-menu .watch-note{color:#b5bac0}
+.watch-actions{display:flex;flex-wrap:wrap;gap:16px;margin-top:28px}
+.watch-menu button{position:relative;isolation:isolate;min-height:54px;flex:1 1 200px;padding:12px 22px;border:0;background:#d3b97f;color:#f3dfb5;transform:none;clip-path:polygon(6% 0,94% 0,100% 50%,94% 100%,6% 100%,0 50%);font:500 clamp(20px,1.8vw,30px)/1.2 MK,'Arial Narrow',sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.watch-menu button:before{content:'';position:absolute;inset:2px;z-index:-1;clip-path:inherit;background:#111820}
+.watch-menu button:focus:before,.watch-menu button:hover:before{background:#51412b}

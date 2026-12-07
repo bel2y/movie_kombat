@@ -12,7 +12,7 @@ function boot(storage,lists,welcome=false){
   pickFighters:()=>[{image:'a'},{image:'b'}],buildReel:(movies,id)=>{reelInputs.push({ids:movies.map(m=>m.id),selected:id});return {movies,from:0,to:0,static:movies.length===1};},
   localStorage:{getItem:k=>storage[k]??null,setItem:(k,v)=>storage[k]=v,removeItem:k=>delete storage[k]},location:{search:'',assign:url=>destination=url},URLSearchParams,
   crypto:{getRandomValues:a=>{a[0]=0;return a;}},window:{innerWidth:1920},setTimeout:(fn,delay)=>{pending.push({fn,delay});return pending.length;},clearTimeout(id){if(pending[id-1])pending[id-1].done=true;},
-  document:{querySelector:s=>s==='main'?main:s==='nav'?nav:s==='.shell'?shell:{},addEventListener:(type,fn)=>events[type]=fn}};
+  document:{body:{appendChild(){}},createElement:()=>({remove(){},querySelector:()=>({focus(){}})}),querySelector:s=>s==='main'?main:s==='nav'?nav:s==='.shell'?shell:{},addEventListener:(type,fn)=>events[type]=fn}};
  vm.runInNewContext(engine+'\n'+fs.readFileSync(new URL('../src/grid-selection.js',import.meta.url),'utf8')+'\n'+app,context);
  if(!welcome)events.click({target:{closest:()=>({dataset:{action:'mode-two'}})}});
  return {reelInputs,shell,main,enter(action){context.document.activeElement={matches:()=>true,click:()=>events.click({target:{closest:()=>({dataset:{action}})}})};events.keydown({key:'Enter',repeat:false,preventDefault(){}});},click:action=>events.click({target:{closest:()=>({dataset:{action}})}}),runTimers:()=>pending.slice().sort((a,b)=>a.delay-b.delay).forEach(t=>{if(!t.done){t.done=true;t.fn();}}),start:()=>events.click({target:{closest:()=>({dataset:{action:'start'}})}}),watch:()=>events.click({target:{closest:()=>({dataset:{action:'watch'}})}}),destination:()=>destination};
@@ -51,12 +51,25 @@ test('one remaining film goes directly to result and earns no loss',()=>{
  assert.deepEqual(JSON.parse(storage['movie-kombat.losses.v1']),{});
  assert.equal(JSON.parse(storage['movie-kombat.history.v1'])[0].solo,true);
 });
-test('watch opens the winning film in Lampa using TMDB identity',()=>{
+test('watch menu waits for choice then opens Lampa using TMDB identity',()=>{
  const storage={};const session=boot(storage,[[{...film(79443),tmdbId:79433}],[]]);
  session.watch();assert.equal(session.destination(),undefined);
  session.start();const saved=JSON.stringify(storage);session.watch();
+ assert.equal(session.destination(),undefined);
+ session.click('watch-lampa');
  assert.equal(session.destination(),'http://lampa.mx/?card=79433&media=movie&source=tmdb');
  assert.equal(JSON.stringify(storage),saved);
+});
+
+test('watch search includes title and year and cancellation preserves result',()=>{
+ const session=boot({},[[{...film(1),title:'Тест & кино'}],[]]);
+ session.start();session.watch();session.click('watch-close');
+ assert.equal(session.destination(),undefined);
+ assert.equal(session.shell.dataset.scene,'result');
+ session.watch();session.click('watch-search');
+ const url=new URL(session.destination());
+ assert.equal(url.origin,'https://www.google.com');
+ assert.equal(url.searchParams.get('q'),'Тест & кино 2000 смотреть онлайн Казахстан');
 });
 
 test('remote Enter activates once without skipping the screen it opens',()=>{

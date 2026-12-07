@@ -55,7 +55,25 @@
   let muted = false;
   let audio;
 
+  let watchMenu = null;
+  let watchReturnFocus = null;
+  function closeWatchMenu() {
+    if (!watchMenu) return;
+    watchMenu.remove();
+    watchMenu = null;
+    watchReturnFocus?.focus();
+  }
   function watchWinner() {
+    if (scene !== 'result' || !result || watchMenu) return;
+    const movie = result[result.winner].movie;
+    watchReturnFocus = document.activeElement;
+    watchMenu = document.createElement('div');
+    watchMenu.className = 'watch-overlay';
+    watchMenu.innerHTML = '<section class="watch-menu" role="dialog" aria-modal="true" aria-labelledby="watch-title"><p class="watch-eyebrow">Где смотреть</p><h2 id="watch-title">'+escape(movie.title)+'</h2><p>Кинопоиск: доступность в Казахстане пока не проверена.</p><p class="watch-note">Кинопоиск: пробный запуск приложения LG. Если запуск недоступен — поиск фильма на сайте. Фильм в приложении пока нужно найти вручную.</p><div class="watch-actions">'+button('watch-kinopoisk','Открыть в Кинопоиске')+button('watch-search','Поиск в Google')+button('watch-lampa','Открыть в Lampa')+button('watch-close','Назад')+'</div></section>';
+    document.body.appendChild(watchMenu);
+    watchMenu.querySelector('button').focus();
+  }
+  function watchInLampa() {
     if (scene !== 'result' || !result) return;
     const movie = result[result.winner].movie;
     const id = tmdbRatings.movies[movie.id]?.tmdbId || movie.tmdbId;
@@ -314,6 +332,16 @@
     const target = event.target.closest('button[data-action]');
     if (!target) return;
     const action = target.dataset.action;
+    if (watchMenu) {
+      if (action === 'watch-close') closeWatchMenu();
+      else if (action === 'watch-lampa') { closeWatchMenu(); watchInLampa(); }
+      else if (action === 'watch-kinopoisk') { window.MovieKombatKinopoisk.open(result[result.winner].movie); }
+      else if (action === 'watch-search') {
+        const movie = result[result.winner].movie;
+        location.assign('https://www.google.com/search?q='+encodeURIComponent([movie.title,movie.year,'смотреть онлайн Казахстан'].filter(Boolean).join(' ')));
+      }
+      return;
+    }
     if (action === 'mode-one') return;
     else if (action === 'mode-two') {previewPlayer=null;show('home');}
     else if (action === 'start') start();
@@ -336,6 +364,20 @@
   }
 
   document.addEventListener('keydown', event => {
+    if (watchMenu) {
+      if (['Escape','Backspace','BrowserBack'].includes(event.key) || event.keyCode === 461 || event.keyCode === 10009) {
+        event.preventDefault(); closeWatchMenu(); return;
+      }
+      const buttons = Array.from(watchMenu.querySelectorAll('button'));
+      if (arrows[event.key] || event.key === 'Tab') {
+        event.preventDefault();
+        const step = event.key === 'ArrowLeft' || event.key === 'ArrowUp' || (event.key === 'Tab' && event.shiftKey) ? -1 : 1;
+        buttons[(buttons.indexOf(document.activeElement)+step+buttons.length)%buttons.length].focus();
+      } else if (event.key === 'Enter' || event.keyCode === 13) {
+        event.preventDefault(); if (!event.repeat && buttons.includes(document.activeElement)) document.activeElement.click();
+      }
+      return;
+    }
     if (['Escape', 'Backspace', 'BrowserBack'].includes(event.key) || event.keyCode === 461 || event.keyCode === 10009) {
       if (scene === 'home') { event.preventDefault();show('welcome');return; }
       if (scene === 'welcome') {
