@@ -230,3 +230,7 @@
 .browse-backdrop img{opacity:.5;object-position:right 30%}
 .browse-backdrop:after{background:linear-gradient(90deg,#07121b 0%,#07121be8 30%,#07121b88 68%,#07121b55)}
 @media(max-aspect-ratio:1/1){.movie-browse{width:calc(100vw - 24px)}.browse-surface{padding:14px 5%;grid-template-columns:23% 1fr;gap:4%}.browse-copy h2{padding-right:0;font-size:17px}.browse-description{font-size:12px}.browse-meta{font-size:12px}}
+
+.history-detail .result-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.history-detail .result-actions button{width:100%;font-size:clamp(16px,1.6vw,30px);padding:8px 12px}
+.history .history-ticket[role=button]{cursor:pointer}

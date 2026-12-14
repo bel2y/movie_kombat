@@ -2,9 +2,10 @@
   "name": "Кино и Movie Kombat",
   "headline": "Что запускаем?",
   "cache": false,
-  "template": { "type": "separate", "layout": "0,0,6,4" },
+  "template": { "type": "separate", "layout": "0,0,4,4" },
   "items": [
     { "title": "Lampa", "icon": "movie", "action": "link:http://lampa.mx" },
+    { "title": "ZONA", "image": "https://msx.zona.ms/assets/logo_512_512.png", "action": "link:https://msx.zona.ms" },
     { "title": "Movie Kombat", "image": "https://bel2y.github.io/movie_kombat/src/logo-concept.png", "action": "link:window:https://bel2y.github.io/movie_kombat/" }
   ]
 }

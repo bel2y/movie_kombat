@@ -48,6 +48,9 @@
   }
   let scene = 'home';
   let result;
+  let historySelection = null;
+  let historyFocusIndex = null;
+  const viewingResult = () => historySelection || result;
   let reels;
   let stopReels = () => {};
   let previousWinners = new Set();
@@ -64,18 +67,18 @@
     watchReturnFocus?.focus();
   }
   function watchWinner() {
-    if (scene !== 'result' || !result || watchMenu) return;
-    const movie = result[result.winner].movie;
+    if (scene !== 'result' || !viewingResult() || watchMenu) return;
+    const entry = viewingResult(); const movie = entry[entry.winner].movie;
     watchReturnFocus = document.activeElement;
     watchMenu = document.createElement('div');
     watchMenu.className = 'watch-overlay';
-    watchMenu.innerHTML = '<section class="watch-menu" role="dialog" aria-modal="true" aria-labelledby="watch-title"><p class="watch-eyebrow">Где смотреть</p><h2 id="watch-title">'+escape(movie.title)+'</h2><p>Кинопоиск: доступность в Казахстане пока не проверена.</p><p class="watch-note">Кинопоиск: пробный запуск приложения LG. Если запуск недоступен — поиск фильма на сайте. Фильм в приложении пока нужно найти вручную.</p><div class="watch-actions">'+button('watch-kinopoisk','Открыть в Кинопоиске')+button('watch-search','Поиск в Google')+button('watch-lampa','Открыть в Lampa')+button('watch-close','Назад')+'</div></section>';
+    watchMenu.innerHTML = '<section class="watch-menu" role="dialog" aria-modal="true" aria-labelledby="watch-title"><p class="watch-eyebrow">Где смотреть</p><h2 id="watch-title">'+escape(movie.title)+'</h2><p>Кинопоиск: доступность в Казахстане пока не проверена.</p><p class="watch-note">Кинопоиск: пробный запуск приложения LG. Если запуск недоступен — поиск фильма на сайте. Фильм в приложении пока нужно найти вручную. ZONA открывается на главной странице.</p><div class="watch-actions">'+button('watch-kinopoisk','Открыть в Кинопоиске')+button('watch-search','Поиск в Google')+button('watch-zona','Открыть ZONA')+button('watch-lampa','Открыть в Lampa')+button('watch-close','Назад')+'</div></section>';
     document.body.appendChild(watchMenu);
     watchMenu.querySelector('button').focus();
   }
   function watchInLampa() {
-    if (scene !== 'result' || !result) return;
-    const movie = result[result.winner].movie;
+    if (scene !== 'result' || !viewingResult()) return;
+    const entry = viewingResult(); const movie = entry[entry.winner].movie;
     const id = tmdbRatings.movies[movie.id]?.tmdbId || movie.tmdbId;
     if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0) return;
     if (audio) audio.suspend().catch(() => {});
@@ -172,13 +175,13 @@
       return `${participants()}<div class="reveal-layout"><div class="metal-poster golden">${poster(win)}${metalCorners}</div><div class="reveal-info"><h1>Победитель</h1><div class="nameplate team-${result.winner === 'left' ? 0 : 1}">${names[result.winner === 'left' ? 0 : 1]}</div><h2>${escape(win.title)}</h2>${vsMark}</div><div class="defeated">${poster(lose)}</div></div>`;
     },
     result: () => {
-      const movie = result[result.winner].movie;
-      const side=result.winner==='left'?0:1;
-      return '<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><clipPath id="result-ticket-clip" clipPathUnits="objectBoundingBox"><path transform="scale(0.000666666667 0.0015625)" d="M 48 2 H 417 A 23 23 0 0 0 463 2 H 1452 A 46 46 0 0 0 1498 48 V 274 A 46 46 0 0 0 1498 366 V 592 A 46 46 0 0 0 1452 638 H 463 A 23 23 0 0 0 417 638 H 48 A 46 46 0 0 0 2 592 V 366 A 46 46 0 0 0 2 274 V 48 A 46 46 0 0 0 48 2 Z"/></clipPath></defs></svg><article class="cinema-result result-ticket team-'+side+'"><div class="cinema-backdrop" aria-hidden="true">'+poster(movie)+'</div><div class="result-poster">'+poster(movie)+'</div><div class="result-copy"><p class="result-eyebrow">Сегодня смотрим</p><div class="cinema-player">'+escape(names[side])+(result.solo?' · Выбранный фильм':' · Победитель')+'</div><h1>'+escape(movie.title)+'</h1><p class="result-meta">'+escape([movie.year,movie.genre].filter(Boolean).join(' · '))+'</p><p class="result-description">'+escape(window.MK_OVERVIEWS?.[movie.id]?.overview||'Описание пока недоступно.')+'</p><div class="result-actions">'+button('watch','Смотреть','watch',true)+battleButton(result.solo?'Ещё фильм':'Реванш','')+button('home','На главную')+'</div></div></article>';
+      const entry = viewingResult(); const movie = entry[entry.winner].movie;
+      const side=entry.winner==='left'?0:1;
+      return '<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><clipPath id="result-ticket-clip" clipPathUnits="objectBoundingBox"><path transform="scale(0.000666666667 0.0015625)" d="M 48 2 H 417 A 23 23 0 0 0 463 2 H 1452 A 46 46 0 0 0 1498 48 V 274 A 46 46 0 0 0 1498 366 V 592 A 46 46 0 0 0 1452 638 H 463 A 23 23 0 0 0 417 638 H 48 A 46 46 0 0 0 2 592 V 366 A 46 46 0 0 0 2 274 V 48 A 46 46 0 0 0 48 2 Z"/></clipPath></defs></svg><article class="cinema-result result-ticket team-'+side+'"><div class="cinema-backdrop" aria-hidden="true">'+poster(movie)+'</div><div class="result-poster">'+poster(movie)+'</div><div class="result-copy"><p class="result-eyebrow">'+(historySelection?'Из истории битв':'Сегодня смотрим')+'</p><div class="cinema-player">'+escape(names[side])+(entry.solo?' · Выбранный фильм':' · Победитель')+'</div><h1>'+escape(movie.title)+'</h1><p class="result-meta">'+escape([movie.year,movie.genre].filter(Boolean).join(' · '))+'</p><p class="result-description">'+escape(window.MK_OVERVIEWS?.[movie.id]?.overview||'Описание пока недоступно.')+'</p><div class="result-actions">'+(historySelection ? button('watch-kinopoisk','Кинопоиск','',true)+button('watch-zona','ZONA')+button('watch-search','Google')+button('watch-lampa','Lampa')+button('history','В историю') : button('watch','Смотреть','watch',true)+battleButton(result.solo?'Ещё фильм':'Реванш','')+button('home','На главную'))+'</div></div></article>';
     },
     history: () => `<div class="history-heading"><p>ВАШ КИНОВЕЧЕР В БИЛЕТАХ</p><h1>История битв</h1><span>${history.length ? 'Выбрано фильмов: '+history.length : 'Здесь появятся выбранные фильмы'}</span></div><div class="history-frame"><ul class="log">${history.map((item, i) => {
       const movie=item[item.winner].movie, side=item.winner==='left'?0:1;
-      return `<li tabindex="0" class="history-ticket team-${side}"><div class="history-poster">${poster(movie)}</div><div class="history-title">${i === 0 ? '<small>Последний выбор</small>' : ''}<strong>${escape(movie.title)}</strong><p>${escape([movie.year,movie.genre].filter(Boolean).join(' · '))}</p></div><div class="history-player"><small>${item.solo ? 'Выбранный фильм' : 'Победитель'}</small><span>${escape(names[side])}</span><time datetime="${escape(item.date)}">${escape(new Date(item.date).toLocaleDateString('ru-RU', {day:'numeric',month:'long',year:'numeric'}))}</time></div></li>`;
+      return `<li tabindex="0" role="button" data-action="history-film" data-history-index="${i}" aria-label="Открыть фильм: ${escape(movie.title)}" class="history-ticket team-${side}"><div class="history-poster">${poster(movie)}</div><div class="history-title">${i === 0 ? '<small>Последний выбор</small>' : ''}<strong>${escape(movie.title)}</strong><p>${escape([movie.year,movie.genre].filter(Boolean).join(' · '))}</p></div><div class="history-player"><small>${item.solo ? 'Выбранный фильм' : 'Победитель'}</small><span>${escape(names[side])}</span><time datetime="${escape(item.date)}">${escape(new Date(item.date).toLocaleDateString('ru-RU', {day:'numeric',month:'long',year:'numeric'}))}</time></div></li>`;
     }).join('') || '<li class="empty-history"><strong>Первый билет ещё впереди</strong><p>Запустите выбор на арене — фильм появится здесь.</p></li>'}</ul></div><div class="history-tools">${button('reset','Сбросить битвы')}</div>${button('home', 'На арену', 'back-arena', true)}`,
     reset: () => `<section class="utility"><h1>Сбросить все битвы?</h1><p>История очистится. Все фильмы снова будут участвовать в выборе, а бонусы за поражения обнулятся. Списки фильмов и сохранённая графика останутся.</p><div class="actions">${button('history','Отмена','',true)}${button('reset-confirm','Сбросить')}</div></section>`,
   };
@@ -223,6 +226,7 @@
   window.addEventListener?.('resize',positionBrowse);
 
   function show(next) {
+    if (next !== 'result') historySelection = null;
     closeBrowse();
     stopReels();
     window.MovieKombatAssets?.setMotion?.(["intro","roulette","versus","winner"].includes(next));
@@ -230,7 +234,7 @@
     scene = next;
     document.querySelector('.shell').dataset.scene = next;
     const single = next === 'home' ? (previewPlayer ?? remainingPlayer()) : result?.solo && (playing() || next === 'result') ? (result.winner === 'left' ? 0 : 1) : null;
-    main.className = next + (['home','roulette','versus'].includes(next)?' grid-arena':'') + (single !== null && single >= 0 ? ' single' : '');
+    main.className = next + (historySelection ? ' history-detail' : '') + (['home','roulette','versus'].includes(next)?' grid-arena':'') + (single !== null && single >= 0 ? ' single' : '');
     document.querySelector('.shell').dataset.single = single !== null && single >= 0 ? String(single) : '';
     nav.hidden = (playing() && next!=='roulette') || ['result','reset','welcome','players'].includes(next);
     nav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item.dataset.action === next));
@@ -244,6 +248,7 @@
 
     const initial = main.querySelector(next==='versus'?'[data-action="continue"]':'[data-initial]');
     if (initial) initial.focus();
+    if (next === 'history' && historyFocusIndex !== null) main.querySelector('[data-history-index="'+historyFocusIndex+'"]')?.focus();
   }
 
 
@@ -329,16 +334,35 @@
     }
   }, true);
   document.addEventListener('click', event => {
-    const target = event.target.closest('button[data-action]');
+    const target = event.target.closest('[data-action]');
     if (!target) return;
     const action = target.dataset.action;
-    if (watchMenu) {
+    if (action === 'history-film' && scene === 'history') {
+      const index = Number(target.dataset.historyIndex);
+      if (!Number.isInteger(index) || !history[index]) return;
+      historySelection = history[index]; historyFocusIndex = index; show('result'); return;
+    }
+    if (watchMenu || (scene === 'result' && historySelection && action.startsWith('watch-'))) {
       if (action === 'watch-close') closeWatchMenu();
+      else if (action === 'watch-zona') {
+        if (audio) audio.suspend().catch(() => {});
+        location.assign('https://msx.zona.ms');
+      }
       else if (action === 'watch-lampa') { closeWatchMenu(); watchInLampa(); }
-      else if (action === 'watch-kinopoisk') { window.MovieKombatKinopoisk.open(result[result.winner].movie); }
+      else if (action === 'watch-kinopoisk') { window.MovieKombatKinopoisk.open(viewingResult()[viewingResult().winner].movie); }
       else if (action === 'watch-search') {
-        const movie = result[result.winner].movie;
-        location.assign('https://www.google.com/search?q='+encodeURIComponent([movie.title,movie.year,'смотреть онлайн Казахстан'].filter(Boolean).join(' ')));
+        const entry = viewingResult(); const movie = entry[entry.winner].movie;
+        const menu = watchMenu || main;
+        let status = menu.querySelector('.watch-status');
+        if (!status) {
+          status = document.createElement('p');
+          status.className = 'watch-status';
+          status.setAttribute('role', 'status');
+          (menu.querySelector('.watch-menu') || menu.querySelector('.result-copy')).appendChild(status);
+        }
+        window.MovieKombatBrowser.open('https://www.google.com/search?q='+encodeURIComponent([movie.title,movie.year,'смотреть онлайн Казахстан'].filter(Boolean).join(' ')), message => {
+          if ((watchMenu || main) === menu && scene === 'result') status.textContent = message;
+        });
       }
       return;
     }
@@ -379,6 +403,7 @@
       return;
     }
     if (['Escape', 'Backspace', 'BrowserBack'].includes(event.key) || event.keyCode === 461 || event.keyCode === 10009) {
+      if (scene === 'result' && historySelection) { event.preventDefault();show('history');return; }
       if (scene === 'home') { event.preventDefault();show('welcome');return; }
       if (scene === 'welcome') {
         if (window.MovieKombatHost?.close()) event.preventDefault();
@@ -391,7 +416,7 @@
     }
     if (event.key === 'Enter' || event.keyCode === 13) {
       if (playing() || event.repeat) event.preventDefault();
-      if(!playing() && !event.repeat && document.activeElement?.matches?.('button[data-action]')) { event.preventDefault(); document.activeElement.click(); return; }
+      if(!playing() && !event.repeat && document.activeElement?.matches?.('[data-action]')) { event.preventDefault(); document.activeElement.click(); return; }
       if (playing() && !event.repeat) { if(scene==='versus') continueBattle(); else skip(); }
       return;
     }

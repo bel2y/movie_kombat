@@ -11,13 +11,23 @@ function boot(storage,lists,welcome=false){
  const context={console,matchMedia:()=>({matches:true}), movieLists:lists, tmdbRatings:{movies:{1:{voteAverage:8,voteCount:1000},2:{voteAverage:6,voteCount:500},3:{voteAverage:7,voteCount:300}}},
   pickFighters:()=>[{image:'a'},{image:'b'}],buildReel:(movies,id)=>{reelInputs.push({ids:movies.map(m=>m.id),selected:id});return {movies,from:0,to:0,static:movies.length===1};},
   localStorage:{getItem:k=>storage[k]??null,setItem:(k,v)=>storage[k]=v,removeItem:k=>delete storage[k]},location:{search:'',assign:url=>destination=url},URLSearchParams,
-  crypto:{getRandomValues:a=>{a[0]=0;return a;}},window:{innerWidth:1920},setTimeout:(fn,delay)=>{pending.push({fn,delay});return pending.length;},clearTimeout(id){if(pending[id-1])pending[id-1].done=true;},
+  crypto:{getRandomValues:a=>{a[0]=0;return a;}},window:{innerWidth:1920,MovieKombatBrowser:{open:url=>destination=url}},setTimeout:(fn,delay)=>{pending.push({fn,delay});return pending.length;},clearTimeout(id){if(pending[id-1])pending[id-1].done=true;},
   document:{body:{appendChild(){}},createElement:()=>({remove(){},querySelector:()=>({focus(){}})}),querySelector:s=>s==='main'?main:s==='nav'?nav:s==='.shell'?shell:{},addEventListener:(type,fn)=>events[type]=fn}};
  vm.runInNewContext(engine+'\n'+fs.readFileSync(new URL('../src/grid-selection.js',import.meta.url),'utf8')+'\n'+app,context);
  if(!welcome)events.click({target:{closest:()=>({dataset:{action:'mode-two'}})}});
- return {reelInputs,shell,main,enter(action){context.document.activeElement={matches:()=>true,click:()=>events.click({target:{closest:()=>({dataset:{action}})}})};events.keydown({key:'Enter',repeat:false,preventDefault(){}});},click:action=>events.click({target:{closest:()=>({dataset:{action}})}}),runTimers:()=>pending.slice().sort((a,b)=>a.delay-b.delay).forEach(t=>{if(!t.done){t.done=true;t.fn();}}),start:()=>events.click({target:{closest:()=>({dataset:{action:'start'}})}}),watch:()=>events.click({target:{closest:()=>({dataset:{action:'watch'}})}}),destination:()=>destination};
+ return {reelInputs,shell,main,enter(action){context.document.activeElement={matches:()=>true,click:()=>events.click({target:{closest:()=>({dataset:{action}})}})};events.keydown({key:'Enter',repeat:false,preventDefault(){}});},click:(action,extra={})=>events.click({target:{closest:()=>({dataset:{action,...extra}})}}),runTimers:()=>pending.slice().sort((a,b)=>a.delay-b.delay).forEach(t=>{if(!t.done){t.done=true;t.fn();}}),start:()=>events.click({target:{closest:()=>({dataset:{action:'start'}})}}),watch:()=>events.click({target:{closest:()=>({dataset:{action:'watch'}})}}),destination:()=>destination};
 }
 const film=id=>({id,title:'Film '+id,year:2000,genre:'Drama'});
+
+test('ZONA opens its published MSX entry and preserves battle history',()=>{
+ const storage={};const session=boot(storage,[[film(1)],[]]);
+ session.start();const saved=JSON.stringify(storage);
+ session.watch();session.click('watch-zona');
+ assert.equal(session.destination(),'https://msx.zona.ms');
+ assert.equal(JSON.stringify(storage),saved);
+ const menu=JSON.parse(fs.readFileSync(new URL('../msx/menu.json',import.meta.url),'utf8'));
+ assert.equal(menu.items.find(item=>item.title==='ZONA').action,'link:'+session.destination());
+});
 test('confirmed reset clears only game progress and restores both lists',()=>{
  const storage={'unrelated':'keep'};const session=boot(storage,[[film(1)],[film(2)]]);
  session.start();session.runTimers();session.click('continue');session.runTimers();
@@ -117,4 +127,18 @@ test('arena returns to mode selection without losing progress or roster order',(
  session.enter('mode-two');assert.equal(session.shell.dataset.scene,'home');
  assert.equal(JSON.stringify(storage),before);
  assert.match(session.main.innerHTML,/film-tile is-watched[^>]+data-movie="1"/);
+});
+
+test('history opens chosen movie, watches it and returns without changing progress',()=>{
+ const storage={};const session=boot(storage,[[{...film(1),tmdbId:77}],[]]);
+ session.start();const saved=JSON.stringify(storage);
+ session.click('history');assert.match(session.main.innerHTML,/data-action="history-film"/);
+ session.click('history-film',{historyIndex:'0'});
+ assert.equal(session.shell.dataset.scene,'result');
+ for(const action of ['watch-kinopoisk','watch-zona','watch-search','watch-lampa','history']) assert.ok(session.main.innerHTML.includes('data-action="'+action+'"'));
+ assert.doesNotMatch(session.main.innerHTML,/data-action="start"/);
+ session.click('watch-lampa');assert.equal(session.destination(),'http://lampa.mx/?card=77&media=movie&source=tmdb');
+ session.click('history');assert.equal(session.shell.dataset.scene,'history');
+ assert.equal(JSON.stringify(storage),saved);
+ session.click('history-film',{historyIndex:'-1'});assert.equal(session.shell.dataset.scene,'history');
 });
