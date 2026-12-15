@@ -72,7 +72,7 @@
     watchReturnFocus = document.activeElement;
     watchMenu = document.createElement('div');
     watchMenu.className = 'watch-overlay';
-    watchMenu.innerHTML = '<section class="watch-menu" role="dialog" aria-modal="true" aria-labelledby="watch-title"><p class="watch-eyebrow">Где смотреть</p><h2 id="watch-title">'+escape(movie.title)+'</h2><p>Кинопоиск: доступность в Казахстане пока не проверена.</p><p class="watch-note">Кинопоиск: пробный запуск приложения LG. Если запуск недоступен — поиск фильма на сайте. Фильм в приложении пока нужно найти вручную. ZONA открывается на главной странице.</p><div class="watch-actions">'+button('watch-kinopoisk','Открыть в Кинопоиске')+button('watch-search','Поиск в Google')+button('watch-zona','Открыть ZONA')+button('watch-lampa','Открыть в Lampa')+button('watch-close','Назад')+'</div></section>';
+    watchMenu.innerHTML = '<section class="watch-menu" role="dialog" aria-modal="true" aria-labelledby="watch-title"><p class="watch-eyebrow">Где смотреть</p><h2 id="watch-title">'+escape(movie.title)+'</h2><p>Кинопоиск: доступность в Казахстане пока не проверена.</p><p class="watch-note">Кинопоиск: пробный запуск приложения LG. Если запуск недоступен — поиск фильма на сайте. Фильм в приложении пока нужно найти вручную. ZONA: открывается карточка фильма. Если точное совпадение не найдено — поиск ZONA.</p><div class="watch-actions">'+button('watch-kinopoisk','Открыть в Кинопоиске')+button('watch-search','Поиск в Google')+button('watch-zona','Открыть ZONA')+button('watch-lampa','Открыть в Lampa')+button('watch-close','Назад')+'</div></section>';
     document.body.appendChild(watchMenu);
     watchMenu.querySelector('button').focus();
   }
@@ -347,7 +347,8 @@
       else if (action === 'watch-zona') {
         if (audio) audio.suspend().catch(() => {});
         // Keep ZONA in the same MSX window as Movie Kombat.
-        location.assign('https://msx.zona.ms');
+        const entry = viewingResult();
+        location.assign(window.MovieKombatZona.url(entry[entry.winner].movie));
       }
       else if (action === 'watch-lampa') { closeWatchMenu(); watchInLampa(); }
       else if (action === 'watch-kinopoisk') { window.MovieKombatKinopoisk.open(viewingResult()[viewingResult().winner].movie); }

@@ -13,7 +13,7 @@ function boot(storage,lists,welcome=false){
   localStorage:{getItem:k=>storage[k]??null,setItem:(k,v)=>storage[k]=v,removeItem:k=>delete storage[k]},location:{search:'',assign:url=>destination=url},URLSearchParams,
   crypto:{getRandomValues:a=>{a[0]=0;return a;}},window:{innerWidth:1920,MovieKombatBrowser:{open:url=>destination=url}},setTimeout:(fn,delay)=>{pending.push({fn,delay});return pending.length;},clearTimeout(id){if(pending[id-1])pending[id-1].done=true;},
   document:{body:{appendChild(){}},createElement:()=>({remove(){},querySelector:()=>({focus(){}})}),querySelector:s=>s==='main'?main:s==='nav'?nav:s==='.shell'?shell:{},addEventListener:(type,fn)=>events[type]=fn}};
- vm.runInNewContext(engine+'\n'+fs.readFileSync(new URL('../src/grid-selection.js',import.meta.url),'utf8')+'\n'+app,context);
+ vm.runInNewContext(fs.readFileSync(new URL('../src/zona-links.js',import.meta.url),'utf8')+'\n'+engine+'\n'+fs.readFileSync(new URL('../src/grid-selection.js',import.meta.url),'utf8')+'\n'+app,context);
  if(!welcome)events.click({target:{closest:()=>({dataset:{action:'mode-two'}})}});
  return {reelInputs,shell,main,enter(action){context.document.activeElement={matches:()=>true,click:()=>events.click({target:{closest:()=>({dataset:{action}})}})};events.keydown({key:'Enter',repeat:false,preventDefault(){}});},click:(action,extra={})=>events.click({target:{closest:()=>({dataset:{action,...extra}})}}),runTimers:()=>pending.slice().sort((a,b)=>a.delay-b.delay).forEach(t=>{if(!t.done){t.done=true;t.fn();}}),start:()=>events.click({target:{closest:()=>({dataset:{action:'start'}})}}),watch:()=>events.click({target:{closest:()=>({dataset:{action:'watch'}})}}),destination:()=>destination};
 }
@@ -23,10 +23,10 @@ test('ZONA opens its published MSX entry and preserves battle history',()=>{
  const storage={};const session=boot(storage,[[film(1)],[]]);
  session.start();const saved=JSON.stringify(storage);
  session.watch();session.click('watch-zona');
- assert.equal(session.destination(),'https://msx.zona.ms');
+ assert.equal(session.destination(),'https://msx.zona.ms/find');
  assert.equal(JSON.stringify(storage),saved);
  const menu=JSON.parse(fs.readFileSync(new URL('../msx/menu.json',import.meta.url),'utf8'));
- assert.equal(menu.items.find(item=>item.title==='ZONA').action,'link:'+session.destination());
+ assert.equal(menu.items.find(item=>item.title==='ZONA').action,'link:https://msx.zona.ms');
  assert.equal(menu.items.find(item=>item.title==='Movie Kombat').action,'link:https://bel2y.github.io/movie_kombat/');
 });
 test('confirmed reset clears only game progress and restores both lists',()=>{
@@ -142,4 +142,15 @@ test('history opens chosen movie, watches it and returns without changing progre
  session.click('history');assert.equal(session.shell.dataset.scene,'history');
  assert.equal(JSON.stringify(storage),saved);
  session.click('history-film',{historyIndex:'-1'});assert.equal(session.shell.dataset.scene,'history');
+});
+
+test('ZONA opens exact winner card in the current MSX window',()=>{
+ const session=boot({},[[{id:652,title:'Троя',year:2004}],[]]);
+ session.start();session.watch();session.click('watch-zona');
+ assert.equal(session.destination(),'https://msx.zona.ms/movies/troya');
+});
+
+test('ZONA refuses a stale identity or wrong release year',()=>{
+ const context={window:{}};vm.runInNewContext(fs.readFileSync(new URL('../src/zona-links.js',import.meta.url),'utf8'),context);
+ for(const movie of [null,{id:652,title:'Троя',year:2005},{id:652,title:'Другой фильм',year:2004}]) assert.equal(context.window.MovieKombatZona.url(movie),'https://msx.zona.ms/find');
 });
