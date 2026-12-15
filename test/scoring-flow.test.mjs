@@ -27,6 +27,7 @@ test('ZONA opens its published MSX entry and preserves battle history',()=>{
  assert.equal(JSON.stringify(storage),saved);
  const menu=JSON.parse(fs.readFileSync(new URL('../msx/menu.json',import.meta.url),'utf8'));
  assert.equal(menu.items.find(item=>item.title==='ZONA').action,'link:'+session.destination());
+ assert.equal(menu.items.find(item=>item.title==='Movie Kombat').action,'link:https://bel2y.github.io/movie_kombat/');
 });
 test('confirmed reset clears only game progress and restores both lists',()=>{
  const storage={'unrelated':'keep'};const session=boot(storage,[[film(1)],[film(2)]]);

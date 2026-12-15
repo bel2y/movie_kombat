@@ -346,6 +346,7 @@
       if (action === 'watch-close') closeWatchMenu();
       else if (action === 'watch-zona') {
         if (audio) audio.suspend().catch(() => {});
+        // Keep ZONA in the same MSX window as Movie Kombat.
         location.assign('https://msx.zona.ms');
       }
       else if (action === 'watch-lampa') { closeWatchMenu(); watchInLampa(); }
