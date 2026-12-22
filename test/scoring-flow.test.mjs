@@ -136,7 +136,7 @@ test('history opens chosen movie, watches it and returns without changing progre
  session.click('history');assert.match(session.main.innerHTML,/data-action="history-film"/);
  session.click('history-film',{historyIndex:'0'});
  assert.equal(session.shell.dataset.scene,'result');
- for(const action of ['watch-kinopoisk','watch-zona','watch-search','watch-lampa','history']) assert.ok(session.main.innerHTML.includes('data-action="'+action+'"'));
+ for(const action of ['watch-zona','home']) assert.ok(session.main.innerHTML.includes('data-action="'+action+'"'));
  assert.doesNotMatch(session.main.innerHTML,/data-action="start"/);
  session.click('watch-lampa');assert.equal(session.destination(),'http://lampa.mx/?card=77&media=movie&source=tmdb');
  session.click('history');assert.equal(session.shell.dataset.scene,'history');
@@ -153,4 +153,23 @@ test('ZONA opens exact winner card in the current MSX window',()=>{
 test('ZONA refuses a stale identity or wrong release year',()=>{
  const context={window:{}};vm.runInNewContext(fs.readFileSync(new URL('../src/zona-links.js',import.meta.url),'utf8'),context);
  for(const movie of [null,{id:652,title:'Троя',year:2005},{id:652,title:'Другой фильм',year:2004}]) assert.equal(context.window.MovieKombatZona.url(movie),'https://msx.zona.ms/find');
+});
+
+test('arena film opens read-only details and watch options without recording a battle',()=>{
+ const storage={};const session=boot(storage,[[film(1)],[{id:652,title:'Троя',year:2004}]]);
+ const saved=JSON.stringify(storage);
+ session.click('arena-film',{side:'1',movie:'652'});
+ assert.equal(session.shell.dataset.scene,'result');
+ assert.match(session.main.innerHTML,/О фильме/);
+ assert.match(session.main.innerHTML,/Троя/);
+ assert.doesNotMatch(session.main.innerHTML,/Победитель|Реванш/);
+ assert.match(session.main.innerHTML,/data-action="home"/);
+ assert.doesNotMatch(session.main.innerHTML,/data-action="watch-(kinopoisk|search|lampa)"/);
+ assert.match(session.main.innerHTML,/>Смотреть<|>Смотреть<\/span>/);
+ session.click('watch-zona');
+ assert.equal(session.destination(),'https://msx.zona.ms/movies/troya');
+ assert.equal(JSON.stringify(storage),saved);
+ session.click('home');
+ assert.equal(session.shell.dataset.scene,'home');
+ assert.equal(JSON.stringify(storage),saved);
 });

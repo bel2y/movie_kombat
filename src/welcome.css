@@ -22,12 +22,17 @@
 .mode-film{width:48%;height:18%;color:#f9e9b9;display:block}
 .mode-ticket:disabled{opacity:1;cursor:default}
 .mode-ticket:hover,.mode-ticket:focus-visible{outline:none;box-shadow:none;color:#fff0c3}
-.mode-ticket:not(:disabled):hover .mode-outline,.mode-ticket:focus-visible .mode-outline{filter:drop-shadow(0 0 6px #f4d69475)}
+.mode-ticket:not(:disabled):hover .mode-outline{filter:drop-shadow(0 0 6px #f4d69475)}
 .mode-ticket:disabled:hover .mode-outline{filter:none}
 .welcome-footer{position:absolute;top:90.5%;left:0;width:100%;margin:0;display:flex;justify-content:center;align-items:center;gap:2vw;font:400 1.8vw/1.2 Arial,sans-serif;letter-spacing:.16em}
 .welcome-footer:before,.welcome-footer:after{content:'';width:8.5vw;height:3px;background:#f3d995}
 
-.mode-ticket,.mode-ticket:focus,.mode-ticket:focus-visible,.mode-ticket:hover{filter:none!important;text-shadow:none}.mode-ticket:focus-visible .mode-outline{filter:drop-shadow(0 0 2px #f4d69460)}
+/* Use focus for TV remotes, including engines without focus-visible support. */
+.mode-ticket,.mode-ticket:focus,.mode-ticket:hover{filter:none!important;text-shadow:none}
+.mode-ticket:focus{outline:none;box-shadow:none}
+.mode-ticket:not(:disabled):focus .mode-outline{filter:drop-shadow(0 0 5px #ffe9a8) drop-shadow(0 0 14px #f6c85f99)}
+.mode-ticket:not(:disabled):focus .mode-outline>path:first-child{stroke:#fff8df;stroke-width:8}
+.mode-ticket:disabled .mode-outline>path:first-child{stroke:#b9ac88;stroke-width:2.5}
 
 
 .shell nav .mode-return{display:none}

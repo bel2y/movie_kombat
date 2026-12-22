@@ -49,8 +49,10 @@
   let scene = 'home';
   let result;
   let historySelection = null;
+  let arenaFilm = null;
+  let arenaReturnTile = null;
   let historyFocusIndex = null;
-  const viewingResult = () => historySelection || result;
+  const viewingResult = () => arenaFilm || historySelection || result;
   let reels;
   let stopReels = () => {};
   let previousWinners = new Set();
@@ -141,7 +143,7 @@
   function gridArena(selected=false) {
     const used=scene==='roulette'?previousWinners:excluded;
     const layout=fixedRoster||(fixedRoster=savedRosterLayout(movieLists,{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)}));
-    const racks='<section class="shared-roster" aria-label="Фильмы игроков" style="--columns:'+layout.columns+'">'+layout.tiles.map(({movie:m,side})=>'<div class="film-tile'+(used.has(m.id)?' is-watched':'')+' team-'+side+'" data-side="'+side+'" data-movie="'+escape(m.id)+'" tabindex="0" role="group" aria-label="'+escape(m.title)+(used.has(m.id)?' — уже выбран':'')+'">'+poster(m)+'<i class="tile-plinth" aria-hidden="true"></i><i class="target-corners" aria-hidden="true"></i></div>').join('')+'</section>';
+    const racks='<section class="shared-roster" aria-label="Фильмы игроков" style="--columns:'+layout.columns+'">'+layout.tiles.map(({movie:m,side})=>'<div class="film-tile'+(used.has(m.id)?' is-watched':'')+' team-'+side+'" data-side="'+side+'" data-movie="'+escape(m.id)+'" data-action="arena-film" tabindex="0" role="button" aria-label="'+escape(m.title)+(used.has(m.id)?' — уже выбран':'')+'">'+poster(m)+'<i class="tile-plinth" aria-hidden="true"></i><i class="target-corners" aria-hidden="true"></i></div>').join('')+'</section>';
     const available=availableLists().flat().length;
     const label=available===1?'Сегодня смотрим':'ЗАПУСК';
     return '<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><clipPath id="player-ticket-left" clipPathUnits="objectBoundingBox"><path d="M .04 .003 L .91 .08 L 1 .5 L .91 .92 L .04 .997 Q .04 .91 0 .91 L 0 .59 C .05 .59 .05 .41 0 .41 L 0 .09 Q .04 .09 .04 .003 Z"/></clipPath><clipPath id="player-ticket-right" clipPathUnits="objectBoundingBox"><path d="M .96 .003 Q .96 .09 1 .09 L 1 .41 C .95 .41 .95 .59 1 .59 L 1 .91 Q .96 .91 .96 .997 L .09 .92 L 0 .5 L .09 .08 Z"/></clipPath></defs></svg><div class="billboard-stage">'+billboard(0,selected?result?.left?.movie:null)+billboard(1,selected?result?.right?.movie:null)+(selected?'':racks)+'<div class="arena-ticket-brand"><img src="src/ui/movie-kombat-tickets.png" alt="Movie Kombat"></div><div class="arena-vs plain-duel" role="img" aria-label="Против"><span>VS</span></div><div class="arena-action">'+(scene==='roulette'?'<p role="status">Выбираем фильмы</p>':canBattle()?button('start',label,'grid-fight',true):'<p>Все фильмы выбраны</p>'+button('reset','Сбросить битвы','',true))+'</div></div>';
@@ -177,7 +179,7 @@
     result: () => {
       const entry = viewingResult(); const movie = entry[entry.winner].movie;
       const side=entry.winner==='left'?0:1;
-      return '<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><clipPath id="result-ticket-clip" clipPathUnits="objectBoundingBox"><path transform="scale(0.000666666667 0.0015625)" d="M 48 2 H 417 A 23 23 0 0 0 463 2 H 1452 A 46 46 0 0 0 1498 48 V 274 A 46 46 0 0 0 1498 366 V 592 A 46 46 0 0 0 1452 638 H 463 A 23 23 0 0 0 417 638 H 48 A 46 46 0 0 0 2 592 V 366 A 46 46 0 0 0 2 274 V 48 A 46 46 0 0 0 48 2 Z"/></clipPath></defs></svg><article class="cinema-result result-ticket team-'+side+'"><div class="cinema-backdrop" aria-hidden="true">'+poster(movie)+'</div><div class="result-poster">'+poster(movie)+'</div><div class="result-copy"><p class="result-eyebrow">'+(historySelection?'Из истории битв':'Сегодня смотрим')+'</p><div class="cinema-player">'+escape(names[side])+(entry.solo?' · Выбранный фильм':' · Победитель')+'</div><h1>'+escape(movie.title)+'</h1><p class="result-meta">'+escape([movie.year,movie.genre].filter(Boolean).join(' · '))+'</p><p class="result-description">'+escape(window.MK_OVERVIEWS?.[movie.id]?.overview||'Описание пока недоступно.')+'</p><div class="result-actions">'+(historySelection ? button('watch-kinopoisk','Кинопоиск','',true)+button('watch-zona','ZONA')+button('watch-search','Google')+button('watch-lampa','Lampa')+button('history','В историю') : button('watch','Смотреть','watch',true)+battleButton(result.solo?'Ещё фильм':'Реванш','')+button('home','На главную'))+'</div></div></article>';
+      return '<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><clipPath id="result-ticket-clip" clipPathUnits="objectBoundingBox"><path transform="scale(0.000666666667 0.0015625)" d="M 48 2 H 417 A 23 23 0 0 0 463 2 H 1452 A 46 46 0 0 0 1498 48 V 274 A 46 46 0 0 0 1498 366 V 592 A 46 46 0 0 0 1452 638 H 463 A 23 23 0 0 0 417 638 H 48 A 46 46 0 0 0 2 592 V 366 A 46 46 0 0 0 2 274 V 48 A 46 46 0 0 0 48 2 Z"/></clipPath></defs></svg><article class="cinema-result result-ticket team-'+side+'"><div class="cinema-backdrop" aria-hidden="true">'+poster(movie)+'</div><div class="result-poster">'+poster(movie)+'</div><div class="result-copy"><p class="result-eyebrow">'+(arenaFilm?'О фильме':historySelection?'Из истории битв':'Сегодня смотрим')+'</p><div class="cinema-player">'+escape(names[side])+(arenaFilm?'':entry.solo?' · Выбранный фильм':' · Победитель')+'</div><h1>'+escape(movie.title)+'</h1><p class="result-meta">'+escape([movie.year,movie.genre].filter(Boolean).join(' · '))+'</p><p class="result-description">'+escape(window.MK_OVERVIEWS?.[movie.id]?.overview||'Описание пока недоступно.')+'</p><div class="result-actions">'+((historySelection || arenaFilm) ? button('watch-zona','Смотреть','',true)+button('home','На главную') : button('watch','Смотреть','watch',true)+battleButton(result.solo?'Ещё фильм':'Реванш','')+button('home','На главную'))+'</div></div></article>';
     },
     history: () => `<div class="history-heading"><p>ВАШ КИНОВЕЧЕР В БИЛЕТАХ</p><h1>История битв</h1><span>${history.length ? 'Выбрано фильмов: '+history.length : 'Здесь появятся выбранные фильмы'}</span></div><div class="history-frame"><ul class="log">${history.map((item, i) => {
       const movie=item[item.winner].movie, side=item.winner==='left'?0:1;
@@ -205,6 +207,20 @@
     browseCard.style.setProperty('--pointer-x',Math.max(24,Math.min(box.width-24,tile.left+tile.width/2-left))+'px');
     browseCard.classList.toggle('below-tile',above<12);
   }
+  function openArenaFilm(tile) {
+    if(scene !== 'home' || !tile) return;
+    const side = Number(tile.dataset.side);
+    const movie = movieLists[side]?.find(item => String(item.id) === String(tile.dataset.movie));
+    if(!movie) return;
+    arenaReturnTile = {side, id: String(movie.id)};
+    const winner = side === 0 ? 'left' : 'right';
+    arenaFilm = {winner, [winner]: {movie}};
+    show('result');
+  }
+  function returnToArena() {
+    show('home');
+    if(arenaReturnTile) Array.from(main.querySelectorAll('.film-tile')).find(tile => Number(tile.dataset.side) === arenaReturnTile.side && tile.dataset.movie === arenaReturnTile.id)?.focus();
+  }
   function openBrowse(tile){
     if(scene!=='home'||!tile)return;
     closeBrowse();browseTile=tile;
@@ -220,13 +236,13 @@
   document.addEventListener('pointerout',e=>{if(e.target.closest?.('.film-tile,.movie-browse')&&!e.relatedTarget?.closest?.('.film-tile,.movie-browse')){clearTimeout(browseTimer);browseTimer=setTimeout(closeBrowse,180);}});
   document.addEventListener('keydown',e=>{
     if(scene!=='home'||!browseTile)return;
-    if(e.key==='Enter'||e.keyCode===13){e.preventDefault();e.stopImmediatePropagation();return;}
+    if(e.key==='Enter'||e.keyCode===13){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)openArenaFilm(browseTile);return;}
     if(['Escape','Backspace','BrowserBack'].includes(e.key)||e.keyCode===461||e.keyCode===10009){e.preventDefault();e.stopImmediatePropagation();closeBrowse();main.querySelector('[data-action="start"]')?.focus();}
   },true);
   window.addEventListener?.('resize',positionBrowse);
 
   function show(next) {
-    if (next !== 'result') historySelection = null;
+    if (next !== 'result') { historySelection = null; arenaFilm = null; }
     closeBrowse();
     stopReels();
     window.MovieKombatAssets?.setMotion?.(["intro","roulette","versus","winner"].includes(next));
@@ -234,7 +250,7 @@
     scene = next;
     document.querySelector('.shell').dataset.scene = next;
     const single = next === 'home' ? (previewPlayer ?? remainingPlayer()) : result?.solo && (playing() || next === 'result') ? (result.winner === 'left' ? 0 : 1) : null;
-    main.className = next + (historySelection ? ' history-detail' : '') + (['home','roulette','versus'].includes(next)?' grid-arena':'') + (single !== null && single >= 0 ? ' single' : '');
+    main.className = next + ((historySelection || arenaFilm) ? ' history-detail' : '') + (['home','roulette','versus'].includes(next)?' grid-arena':'') + (single !== null && single >= 0 ? ' single' : '');
     document.querySelector('.shell').dataset.single = single !== null && single >= 0 ? String(single) : '';
     nav.hidden = (playing() && next!=='roulette') || ['result','reset','welcome','players'].includes(next);
     nav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item.dataset.action === next));
@@ -337,12 +353,14 @@
     const target = event.target.closest('[data-action]');
     if (!target) return;
     const action = target.dataset.action;
+    if (action === 'arena-film') { openArenaFilm(target); return; }
+    if (action === 'arena-back') { returnToArena(); return; }
     if (action === 'history-film' && scene === 'history') {
       const index = Number(target.dataset.historyIndex);
       if (!Number.isInteger(index) || !history[index]) return;
       historySelection = history[index]; historyFocusIndex = index; show('result'); return;
     }
-    if (watchMenu || (scene === 'result' && historySelection && action.startsWith('watch-'))) {
+    if (watchMenu || (scene === 'result' && (historySelection || arenaFilm) && action.startsWith('watch-'))) {
       if (action === 'watch-close') closeWatchMenu();
       else if (action === 'watch-zona') {
         if (audio) audio.suspend().catch(() => {});
@@ -405,6 +423,7 @@
       return;
     }
     if (['Escape', 'Backspace', 'BrowserBack'].includes(event.key) || event.keyCode === 461 || event.keyCode === 10009) {
+      if (scene === 'result' && arenaFilm) { event.preventDefault();returnToArena();return; }
       if (scene === 'result' && historySelection) { event.preventDefault();show('history');return; }
       if (scene === 'home') { event.preventDefault();show('welcome');return; }
       if (scene === 'welcome') {
